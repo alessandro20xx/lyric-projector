@@ -14,5 +14,6 @@ library = json.load(open(f"{resources}/songs.json"))
 for song in library:
     shutil.copyfile(f"{portfolio}/public/thoughts/beauty-of-ttml/{song['audio']}", f"{resources}/Audio/{song['id']}.mp3")
     song["audio"] = f"{song['id']}.mp3"
+    song["artwork"] = f"{song['id']}.jpg"
 json.dump(library, open(f"{resources}/songs.json", "w"), ensure_ascii=False, indent=1)
 PY

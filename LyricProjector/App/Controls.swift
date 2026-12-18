@@ -21,36 +21,76 @@ struct RoundButton: View {
     }
 }
 
+final class MenuAction: NSObject {
+    let handler: () -> Void
+
+    init(_ handler: @escaping () -> Void) {
+        self.handler = handler
+    }
+
+    @objc func run() {
+        handler()
+    }
+}
+
+struct SongPicker: View {
+    @ObservedObject var model: AppModel
+    @State private var frame = CGRect.zero
+
+    var body: some View {
+        Button(action: showMenu) {
+            HStack(spacing: 10) {
+                VStack(alignment: .leading, spacing: 1) {
+                    Text(model.song.title).font(.system(size: 13, weight: .semibold))
+                    Text(model.song.artist).font(.system(size: 11)).opacity(0.7)
+                }
+                Image(systemName: "chevron.up.chevron.down")
+                    .font(.system(size: 9, weight: .bold))
+                    .opacity(0.6)
+                    .accessibilityHidden(true)
+            }
+            .padding(.leading, 14)
+            .padding(.trailing, 12)
+            .frame(height: 36)
+            .contentShape(Capsule())
+        }
+        .buttonStyle(.plain)
+        .foregroundStyle(.white)
+        .glassEffect(.regular.interactive(), in: Capsule())
+        .fixedSize()
+        .background {
+            GeometryReader { proxy in
+                Color.clear
+                    .onAppear { frame = proxy.frame(in: .global) }
+                    .onChange(of: proxy.frame(in: .global)) { _, new in frame = new }
+            }
+        }
+        .accessibilityLabel("Song: \(model.song.title) by \(model.song.artist)")
+        .accessibilityHint("Choose another song")
+    }
+
+    private func showMenu() {
+        guard let view = NSApp.keyWindow?.contentView else { return }
+        let menu = NSMenu()
+        for (index, song) in model.songs.enumerated() {
+            let action = MenuAction { model.select(index) }
+            let item = NSMenuItem(title: "\(song.title) — \(song.artist)", action: #selector(MenuAction.run), keyEquivalent: "")
+            item.target = action
+            item.representedObject = action
+            item.state = index == model.songIndex ? .on : .off
+            menu.addItem(item)
+        }
+        let y = view.isFlipped ? frame.maxY + 6 : view.bounds.height - frame.maxY - 6
+        menu.popUp(positioning: nil, at: NSPoint(x: frame.minX, y: y), in: view)
+    }
+}
+
 struct TopControls: View {
     @ObservedObject var model: AppModel
 
     var body: some View {
         HStack(spacing: 10) {
-            Menu {
-                ForEach(Array(model.songs.enumerated()), id: \.element.id) { index, song in
-                    Button {
-                        model.select(index)
-                    } label: {
-                        if index == model.songIndex {
-                            Label("\(song.title) — \(song.artist)", systemImage: "checkmark")
-                        } else {
-                            Text("\(song.title) — \(song.artist)")
-                        }
-                    }
-                }
-            } label: {
-                VStack(alignment: .leading, spacing: 1) {
-                    Text(model.song.title).font(.system(size: 13, weight: .semibold))
-                    Text(model.song.artist).font(.system(size: 11)).opacity(0.7)
-                }
-                .foregroundStyle(.white)
-                .padding(.horizontal, 14)
-                .frame(height: 36)
-                .glassEffect(.regular.interactive(), in: Capsule())
-            }
-            .menuStyle(.borderlessButton)
-            .menuIndicator(.hidden)
-            .fixedSize()
+            SongPicker(model: model)
 
             Spacer()
 

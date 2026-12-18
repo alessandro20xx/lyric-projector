@@ -25,11 +25,16 @@ struct Song: Decodable, Identifiable {
     let offsetMs: Double
     let durationMs: Double
     let holdLight: Bool
-    let theme: Theme
+    var theme: Theme
     let lines: [[LyricWord]]
+    let artwork: String?
 
     var audioURL: URL? {
         Bundle.main.resourceURL?.appendingPathComponent("Resources/Audio/\(audio)")
+    }
+
+    var artworkURL: URL? {
+        artwork.flatMap { Bundle.main.resourceURL?.appendingPathComponent("Resources/Artwork/\($0)") }
     }
 }
 
@@ -42,7 +47,13 @@ enum Library {
         else {
             return []
         }
-        return songs
+        return songs.map { song in
+            var song = song
+            if let url = song.artworkURL, let theme = CoverPalette.theme(from: url) {
+                song.theme = theme
+            }
+            return song
+        }
     }
 }
 
