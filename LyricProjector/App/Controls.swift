@@ -15,8 +15,7 @@ struct RoundButton: View {
         }
         .buttonStyle(.plain)
         .foregroundStyle(.white)
-        .background(.black.opacity(0.22), in: Circle())
-        .overlay(Circle().strokeBorder(.white.opacity(0.18)))
+        .glassEffect(.regular.interactive(), in: Circle())
         .help(label)
         .accessibilityLabel(label)
     }
@@ -47,8 +46,7 @@ struct TopControls: View {
                 .foregroundStyle(.white)
                 .padding(.horizontal, 14)
                 .frame(height: 36)
-                .background(.black.opacity(0.22), in: Capsule())
-                .overlay(Capsule().strokeBorder(.white.opacity(0.18)))
+                .glassEffect(.regular.interactive(), in: Capsule())
             }
             .menuStyle(.borderlessButton)
             .menuIndicator(.hidden)
@@ -56,13 +54,18 @@ struct TopControls: View {
 
             Spacer()
 
-            RoundButton(symbol: model.isPlaying ? "pause.fill" : "play.fill", label: model.isPlaying ? "Pause" : "Play") { model.togglePlay() }
-            RoundButton(symbol: model.isMuted ? "speaker.slash.fill" : "speaker.wave.2.fill", label: model.isMuted ? "Unmute" : "Mute") { model.toggleMute() }
-            RoundButton(symbol: "slider.horizontal.3", label: "Controls") { model.showTuner.toggle() }
-            RoundButton(symbol: "arrow.up.left.and.arrow.down.right", label: "Full Screen") {
-                NSApp.keyWindow?.toggleFullScreen(nil)
+            GlassEffectContainer(spacing: 10) {
+                HStack(spacing: 10) {
+                    RoundButton(symbol: model.isPlaying ? "pause.fill" : "play.fill", label: model.isPlaying ? "Pause" : "Play") { model.togglePlay() }
+                    RoundButton(symbol: model.isMuted ? "speaker.slash.fill" : "speaker.wave.2.fill", label: model.isMuted ? "Unmute" : "Mute") { model.toggleMute() }
+                    RoundButton(symbol: "slider.horizontal.3", label: "Controls") { model.showTuner.toggle() }
+                    RoundButton(symbol: "arrow.up.left.and.arrow.down.right", label: "Full Screen") {
+                        NSApp.keyWindow?.toggleFullScreen(nil)
+                    }
+                }
             }
         }
+        .environment(\.colorScheme, .dark)
         .onHover { model.setHoveringControls($0) }
     }
 }
@@ -93,7 +96,7 @@ struct BottomControls: View {
         .padding(.horizontal, 18)
         .padding(.vertical, 12)
         .frame(maxWidth: 720)
-        .background(.ultraThinMaterial.opacity(0.9), in: RoundedRectangle(cornerRadius: 16, style: .continuous))
+        .glassEffect(.regular, in: RoundedRectangle(cornerRadius: 16, style: .continuous))
         .environment(\.colorScheme, .dark)
         .onHover { model.setHoveringControls($0) }
     }
@@ -159,9 +162,7 @@ struct TuningPanel: View {
         }
         .frame(width: 290)
         .foregroundStyle(.white)
-        .background(.ultraThinMaterial, in: RoundedRectangle(cornerRadius: 14, style: .continuous))
-        .overlay(RoundedRectangle(cornerRadius: 14, style: .continuous).strokeBorder(.white.opacity(0.12)))
-        .shadow(color: .black.opacity(0.35), radius: 24, y: 12)
+        .glassEffect(.regular, in: RoundedRectangle(cornerRadius: 14, style: .continuous))
         .environment(\.colorScheme, .dark)
         .offset(offset)
         .onHover { model.setHoveringControls($0) }
