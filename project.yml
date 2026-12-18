@@ -16,6 +16,9 @@ targets:
       - path: LyricProjector
         excludes:
           - Resources/**
+          - AppIcon.icon
+      - path: LyricProjector/AppIcon.icon
+        buildPhase: resources
       - path: LyricProjector/Resources
         type: folder
         buildPhase: resources
@@ -24,6 +27,7 @@ targets:
         PRODUCT_BUNDLE_IDENTIFIER: com.alessandro20xx.lyricprojector
         PRODUCT_NAME: Lyric Projector
         GENERATE_INFOPLIST_FILE: YES
+        ASSETCATALOG_COMPILER_APPICON_NAME: AppIcon
         INFOPLIST_KEY_CFBundleDisplayName: Lyric Projector
         INFOPLIST_KEY_LSApplicationCategoryType: public.app-category.music
         INFOPLIST_KEY_NSHumanReadableCopyright: ""
