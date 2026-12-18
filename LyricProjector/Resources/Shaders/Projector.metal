@@ -128,6 +128,8 @@ struct CompositeParams {
     float flicker;
     float hdrBoost;
     float halo;
+    float backdrop;
+    float coverMix;
     uint frameIndex;
 };
 
@@ -182,6 +184,7 @@ fragment float4 compositeFragment(FullscreenOut in [[stage_in]],
                                   texture2d<float> rimTexture [[texture(1)]],
                                   texture2d<float> rimBlurTexture [[texture(2)]],
                                   texture2d<float> blueNoise [[texture(3)]],
+                                  texture2d<float> coverTexture [[texture(4)]],
                                   sampler linearSampler [[sampler(0)]],
                                   constant CompositeParams &params [[buffer(0)]]) {
     float2 uv = in.uv;
@@ -237,7 +240,9 @@ fragment float4 compositeFragment(FullscreenOut in [[stage_in]],
     float horizontalEdgeMask = smoothstep(0.0, horizontalFadeWidth, uv.x) * smoothstep(0.0, horizontalFadeWidth, 1.0 - uv.x);
     float edgeMask = verticalEdgeMask * horizontalEdgeMask;
     float shade = mix(1.25, 0.6, uv.y) * mix(1.0, 0.7, smoothstep(0.3, 0.9, length((uv - float2(0.5)) * params.aspect)));
-    float3 base = params.baseColor.rgb * shade;
+    float2 coverUV = 0.5 + (uv - 0.5) * params.aspect / max(params.aspect.x, params.aspect.y);
+    float3 cover = coverTexture.sample(linearSampler, coverUV).rgb * params.backdrop;
+    float3 base = mix(params.baseColor.rgb, cover, params.coverMix) * shade;
     float3 light = color * edgeMask;
     float3 composed = float3(1.0) - (float3(1.0) - base) * (float3(1.0) - light);
 

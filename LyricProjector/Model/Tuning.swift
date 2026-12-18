@@ -27,6 +27,7 @@ struct Tuning: Equatable, Codable {
     var holdReachX = 0.24
     var holdReachY = 0.2
     var hdr = 0.0
+    var backdrop = 0.2
 
     static let standard = Tuning()
 
@@ -79,6 +80,9 @@ struct TuningSection: Identifiable {
             TuningField(keyPath: \.hoverEase, label: "hover ease", range: 0.05...2, step: 0.05),
             TuningField(keyPath: \.halo, label: "halo", range: 0...1.5, step: 0.01),
             TuningField(keyPath: \.hdr, label: "HDR", range: 0...2, step: 0.05),
+        ]),
+        TuningSection(title: "Background", fields: [
+            TuningField(keyPath: \.backdrop, label: "cover", range: 0...0.6, step: 0.01),
         ]),
         TuningSection(title: "Text", fields: [
             TuningField(keyPath: \.inactiveLines, label: "inactive lines", range: 0...1, step: 0.01),

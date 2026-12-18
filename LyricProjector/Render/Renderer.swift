@@ -48,6 +48,8 @@ struct CompositeParams {
     var flicker: Float
     var hdrBoost: Float
     var halo: Float
+    var backdrop: Float
+    var coverMix: Float
     var frameIndex: UInt32
 }
 
@@ -84,6 +86,8 @@ final class Renderer: NSObject, MTKViewDelegate {
     private var flareTargets: (mask: MTLTexture, rim: MTLTexture, rimA: MTLTexture, rimB: MTLTexture, flare: MTLTexture)?
     private var fullTargets: (scene: MTLTexture, blur: MTLTexture)?
     private var lyricTextures: [MTLTexture] = []
+    private var backdrops: [String: MTLTexture] = [:]
+    private var emptyBackdrop: MTLTexture?
     private var slot = 0
 
     private var layout: LyricLayout?
@@ -197,6 +201,22 @@ final class Renderer: NSObject, MTKViewDelegate {
         fullTargets = nil
     }
 
+    private func backdropTexture(for song: Song) -> (texture: MTLTexture?, cover: Bool) {
+        if let cached = backdrops[song.id] { return (cached, true) }
+        if let url = song.artworkURL, let texture = Backdrop.texture(from: url, device: device) {
+            backdrops[song.id] = texture
+            return (texture, true)
+        }
+        if emptyBackdrop == nil {
+            let descriptor = MTLTextureDescriptor.texture2DDescriptor(pixelFormat: .rgba8Unorm, width: 1, height: 1, mipmapped: false)
+            descriptor.usage = .shaderRead
+            emptyBackdrop = device.makeTexture(descriptor: descriptor)
+            var black: [UInt8] = [0, 0, 0, 255]
+            emptyBackdrop?.replace(region: MTLRegionMake2D(0, 0, 1, 1), mipmapLevel: 0, withBytes: &black, bytesPerRow: 4)
+        }
+        return (emptyBackdrop, false)
+    }
+
     func draw(in view: MTKView) {
         let size = view.bounds.size
         let drawableSize = view.drawableSize
@@ -272,6 +292,7 @@ final class Renderer: NSObject, MTKViewDelegate {
         let aspect = flareSize / reference
         let lightUV = SIMD2<Float>(Float(light.x), Float(light.y))
         let theme = song.theme
+        let backdrop = backdropTexture(for: song)
         let headroom = view.window?.screen?.maximumExtendedDynamicRangeColorComponentValue ?? 1
         let hdrBoost = view.colorPixelFormat == .rgba16Float ? Float(max(0, min(Double(headroom), 4) - 1) * tuning.hdr) : 0
 
@@ -302,6 +323,8 @@ final class Renderer: NSObject, MTKViewDelegate {
             flicker: reducedMotion ? 0 : Float(tuning.flicker),
             hdrBoost: hdrBoost,
             halo: Float(tuning.halo),
+            backdrop: Float(tuning.backdrop),
+            coverMix: backdrop.cover ? 1 : 0,
             frameIndex: frameIndex
         )
         frameIndex &+= 1
@@ -330,6 +353,7 @@ final class Renderer: NSObject, MTKViewDelegate {
             encoder.setFragmentTexture(flareTargets.rim, index: 1)
             encoder.setFragmentTexture(flareTargets.rimB, index: 2)
             encoder.setFragmentTexture(self.blueNoise, index: 3)
+            if let cover = backdrop.texture { encoder.setFragmentTexture(cover, index: 4) }
             encoder.setFragmentBytes(&composite, length: MemoryLayout<CompositeParams>.stride, index: 0)
         }
         fullscreen(commandBuffer, target: fullTargets.scene, pipeline: copyPipeline) { encoder in
