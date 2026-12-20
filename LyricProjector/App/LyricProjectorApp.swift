@@ -28,7 +28,7 @@ struct LyricProjectorApp: App {
                 Button("Next Song") { model.next() }
                     .keyboardShortcut(.downArrow, modifiers: [])
                 Divider()
-                ForEach(Array(model.songs.enumerated()), id: \.element.id) { index, song in
+                ForEach(Array(model.songs.prefix(9).enumerated()), id: \.element.id) { index, song in
                     Button(song.title) { model.select(index) }
                         .keyboardShortcut(KeyEquivalent(Character("\(index + 1)")), modifiers: .command)
                 }
@@ -46,8 +46,16 @@ struct ContentView: View {
     @ObservedObject var model: AppModel
 
     var body: some View {
+        if model.songs.isEmpty {
+            EmptyLibrary()
+        } else {
+            stage
+        }
+    }
+
+    private var stage: some View {
         let base = model.song.theme.base
-        ZStack {
+        return ZStack {
             Color(red: base[0] / 255, green: base[1] / 255, blue: base[2] / 255)
             StageView(model: model)
             VStack {
@@ -72,6 +80,25 @@ struct ContentView: View {
                     .animation(.easeOut(duration: model.idle ? 0.4 : 0.15), value: model.idle)
             }
         }
+        .ignoresSafeArea()
+        .frame(minWidth: 760, minHeight: 460)
+    }
+}
+
+struct EmptyLibrary: View {
+    var body: some View {
+        VStack(spacing: 10) {
+            Text("No songs yet")
+                .font(.system(size: 22, weight: .semibold))
+            Text("Add an audio file and a matching .ttml file to the Songs folder, then build again.")
+                .font(.system(size: 13))
+                .opacity(0.7)
+                .multilineTextAlignment(.center)
+                .frame(maxWidth: 340)
+        }
+        .foregroundStyle(.white)
+        .frame(maxWidth: .infinity, maxHeight: .infinity)
+        .background(Color(red: 7 / 255, green: 11 / 255, blue: 24 / 255))
         .ignoresSafeArea()
         .frame(minWidth: 760, minHeight: 460)
     }

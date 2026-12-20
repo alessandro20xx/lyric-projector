@@ -66,6 +66,7 @@ final class AppModel: ObservableObject {
     }
 
     func togglePlay() {
+        guard !songs.isEmpty else { return }
         if isPlaying {
             fallbackElapsed = lyricTimeMs()
             player?.pause()
@@ -87,6 +88,7 @@ final class AppModel: ObservableObject {
     }
 
     func seek(to ms: Double) {
+        guard !songs.isEmpty else { return }
         let clamped = min(max(0, ms), song.durationMs - 1)
         fallbackElapsed = clamped
         fallbackStart = Date()
@@ -103,6 +105,7 @@ final class AppModel: ObservableObject {
     }
 
     func lyricTimeMs() -> Double {
+        guard !songs.isEmpty else { return 0 }
         if let player {
             return min(max(0, player.currentTime * 1000 - song.offsetMs), song.durationMs - 1)
         }

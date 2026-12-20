@@ -1,6 +1,7 @@
+import AVFoundation
 import Foundation
 
-struct LyricWord: Decodable, Hashable {
+struct LyricWord: Hashable {
     let text: String
     let start: Double
     let duration: Double
@@ -8,52 +9,86 @@ struct LyricWord: Decodable, Hashable {
     var end: Double { start + duration }
 }
 
-struct Theme: Decodable {
+struct Theme {
     let flare: [Double]
     let tail: [Double]
     let base: [Double]
     let paint: [[Double]]
     let ink: [Double]
     let glow: [Double]
+
+    static let night = Theme(
+        flare: [255, 228, 200],
+        tail: [92, 84, 140],
+        base: [7, 11, 24],
+        paint: [[232, 176, 134], [196, 132, 150], [112, 168, 190], [150, 152, 214]],
+        ink: [255, 246, 234],
+        glow: [255, 206, 160]
+    )
 }
 
-struct Song: Decodable, Identifiable {
+struct Song: Identifiable {
     let id: String
     let title: String
     let artist: String
-    let audio: String
+    let audioURL: URL?
+    let artworkURL: URL?
     let offsetMs: Double
     let durationMs: Double
     let holdLight: Bool
     var theme: Theme
     let lines: [[LyricWord]]
-    let artwork: String?
-
-    var audioURL: URL? {
-        Bundle.main.resourceURL?.appendingPathComponent("Resources/Audio/\(audio)")
-    }
-
-    var artworkURL: URL? {
-        artwork.flatMap { Bundle.main.resourceURL?.appendingPathComponent("Resources/Artwork/\($0)") }
-    }
 }
 
 enum Library {
+    static let audioExtensions: Set<String> = ["mp3", "m4a", "aac", "wav", "aif", "aiff", "flac", "caf"]
+    static let artworkExtensions: Set<String> = ["jpg", "jpeg", "png", "heic"]
+    static let tailMs = 3000.0
+
+    static var folder: URL? {
+        Bundle.main.resourceURL?.appendingPathComponent("Songs")
+    }
+
     static func load() -> [Song] {
-        guard
-            let url = Bundle.main.resourceURL?.appendingPathComponent("Resources/songs.json"),
-            let data = try? Data(contentsOf: url),
-            let songs = try? JSONDecoder().decode([Song].self, from: data)
-        else {
+        guard let folder, let files = try? FileManager.default.contentsOfDirectory(at: folder, includingPropertiesForKeys: nil) else {
             return []
         }
-        return songs.map { song in
-            var song = song
-            if let url = song.artworkURL, let theme = CoverPalette.theme(from: url) {
-                song.theme = theme
-            }
-            return song
+        let groups = Dictionary(grouping: files) { $0.deletingPathExtension().lastPathComponent }
+        return groups.keys
+            .sorted { $0.localizedStandardCompare($1) == .orderedAscending }
+            .compactMap { name in song(named: name, files: groups[name] ?? []) }
+    }
+
+    private static func song(named name: String, files: [URL]) -> Song? {
+        func file(_ extensions: Set<String>) -> URL? {
+            files.first { extensions.contains($0.pathExtension.lowercased()) }
         }
+        guard
+            let lyricsURL = file(["ttml"]),
+            let audioURL = file(audioExtensions),
+            let document = TTML.read(lyricsURL)
+        else {
+            return nil
+        }
+        let artworkURL = file(artworkExtensions)
+        let parts = name.components(separatedBy: " - ")
+        let artist = parts.count > 1 ? parts[0] : "Unknown Artist"
+        let title = document.title ?? (parts.count > 1 ? parts.dropFirst().joined(separator: " - ") : name)
+        let lastWord = document.lines.last?.last?.end ?? 0
+        let audioMs = (try? AVAudioPlayer(contentsOf: audioURL)).map { $0.duration * 1000 } ?? 0
+        let theme = artworkURL.flatMap { CoverPalette.theme(from: $0) } ?? .night
+        return Song(
+            id: name,
+            title: title,
+            artist: artist,
+            audioURL: audioURL,
+            artworkURL: artworkURL,
+            offsetMs: 0,
+            durationMs: max(audioMs, lastWord + tailMs),
+            holdLight: true,
+            theme: theme,
+            lines: document.lines
+        )
     }
 }
 

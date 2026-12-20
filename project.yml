@@ -22,6 +22,9 @@ targets:
       - path: LyricProjector/Resources
         type: folder
         buildPhase: resources
+      - path: Songs
+        type: folder
+        buildPhase: resources
     settings:
       base:
         PRODUCT_BUNDLE_IDENTIFIER: com.alessandro20xx.lyricprojector
