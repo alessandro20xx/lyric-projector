@@ -1,33 +1,34 @@
 import AppKit
 import AVFoundation
-import Combine
 import Foundation
+import Observation
 
-final class AppModel: ObservableObject {
+@Observable
+final class AppModel {
     let songs: [Song]
 
-    @Published private(set) var songIndex = 0
-    @Published var tuning = Tuning.standard
+    private(set) var songIndex = 0
+    var tuning = Tuning.standard
     let glow = 1.0
     let lift = 1.0
-    @Published var showTuner = false
-    @Published private(set) var idle = false
-    @Published private(set) var isPlaying = false
-    @Published private(set) var isMuted = false
-    @Published private(set) var displayTimeMs = 0.0
-    @Published var holdLightOverride: Bool?
+    var showTuner = false
+    private(set) var idle = false
+    private(set) var isPlaying = false
+    private(set) var isMuted = false
+    private(set) var displayTimeMs = 0.0
+    var holdLightOverride: Bool?
 
     var song: Song { songs[songIndex] }
     var holdLight: Bool { holdLightOverride ?? song.holdLight }
 
-    private var player: AVAudioPlayer?
-    private var fallbackStart = Date()
-    private var fallbackElapsed = 0.0
-    private var scrubbing = false
-    private var displayTimer: Timer?
-    private var idleTimer: Timer?
-    private var hoveringControls = false
-    private var eventMonitor: Any?
+    @ObservationIgnored private var player: AVAudioPlayer?
+    @ObservationIgnored private var fallbackStart = Date()
+    @ObservationIgnored private var fallbackElapsed = 0.0
+    @ObservationIgnored private var scrubbing = false
+    @ObservationIgnored private var displayTimer: Timer?
+    @ObservationIgnored private var idleTimer: Timer?
+    @ObservationIgnored private var hoveringControls = false
+    @ObservationIgnored private var eventMonitor: Any?
 
     static let idleSeconds = 2.5
     static let volume: Float = 0.6

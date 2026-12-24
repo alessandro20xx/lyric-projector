@@ -58,7 +58,7 @@ final class StageMTKView: MTKView {
 }
 
 struct StageView: NSViewRepresentable {
-    @ObservedObject var model: AppModel
+    var model: AppModel
 
     final class Coordinator {
         var renderer: Renderer?

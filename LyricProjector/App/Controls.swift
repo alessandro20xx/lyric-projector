@@ -34,7 +34,7 @@ final class MenuAction: NSObject {
 }
 
 struct SongPicker: View {
-    @ObservedObject var model: AppModel
+    var model: AppModel
     @State private var frame = CGRect.zero
 
     var body: some View {
@@ -86,7 +86,7 @@ struct SongPicker: View {
 }
 
 struct TopControls: View {
-    @ObservedObject var model: AppModel
+    var model: AppModel
 
     var body: some View {
         HStack(spacing: 10) {
@@ -111,7 +111,7 @@ struct TopControls: View {
 }
 
 struct BottomControls: View {
-    @ObservedObject var model: AppModel
+    var model: AppModel
 
     private func clock(_ ms: Double) -> String {
         let seconds = max(0, Int(ms / 1000))
@@ -143,7 +143,7 @@ struct BottomControls: View {
 }
 
 struct TuningPanel: View {
-    @ObservedObject var model: AppModel
+    @Bindable var model: AppModel
     @State private var offset = CGSize.zero
     @State private var dragStart = CGSize.zero
     @State private var copied = false

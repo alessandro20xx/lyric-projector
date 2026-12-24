@@ -2,7 +2,7 @@ import SwiftUI
 
 @main
 struct LyricProjectorApp: App {
-    @StateObject private var model = AppModel()
+    @State private var model = AppModel()
 
     var body: some Scene {
         WindowGroup("Lyric Projector") {
@@ -44,7 +44,7 @@ struct LyricProjectorApp: App {
 }
 
 struct ContentView: View {
-    @ObservedObject var model: AppModel
+    var model: AppModel
 
     var body: some View {
         if model.songs.isEmpty {
