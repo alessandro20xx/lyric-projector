@@ -9,6 +9,7 @@ struct LyricProjectorApp: App {
             ContentView(model: model)
         }
         .windowStyle(.hiddenTitleBar)
+        .windowBackgroundDragBehavior(.disabled)
         .defaultSize(width: 1280, height: 760)
         .commands {
             CommandGroup(replacing: .newItem) {}

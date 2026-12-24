@@ -9,7 +9,13 @@ final class StageMTKView: MTKView {
         didSet { applyColorSpace() }
     }
 
-    override var mouseDownCanMoveWindow: Bool { true }
+    // Drag the window only from clicks that land on the stage. Letting AppKit do it
+    // through isMovableByWindowBackground also moves the window from SwiftUI sliders on macOS 26.
+    override var mouseDownCanMoveWindow: Bool { false }
+
+    override func mouseDown(with event: NSEvent) {
+        window?.performDrag(with: event)
+    }
 
     override func acceptsFirstMouse(for event: NSEvent?) -> Bool { true }
 
@@ -36,7 +42,7 @@ final class StageMTKView: MTKView {
 
     override func viewDidMoveToWindow() {
         super.viewDidMoveToWindow()
-        window?.isMovableByWindowBackground = true
+        window?.isMovableByWindowBackground = false
         window?.acceptsMouseMovedEvents = true
         applyColorSpace()
     }
